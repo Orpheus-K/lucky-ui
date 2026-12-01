@@ -68,6 +68,15 @@ describe('lk-tabbar layout and item rules', () => {
     ]);
   });
 
+  it('keeps the default visual mode in flow when fixed is false', () => {
+    const classes = resolveTabbarRootClass({
+      customClass: '', mode: TabbarMode.Fixed, fixed: false, safeArea: false, border: false, glassBg: false,
+    });
+    expect(classes).toContain('lk-tabbar--mode-fixed');
+    expect(classes).not.toContain('lk-tabbar--fixed');
+    expect(classes[2]).toMatchObject({ 'lk-tabbar--fixed': false });
+  });
+
   it('resolves slider and placeholder geometry', () => {
     expect(resolveTabbarIndex('2')).toBe(2);
     expect(resolveTabbarIndex('abc')).toBe(0);

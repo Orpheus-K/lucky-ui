@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { getCurrentInstance, inject, onBeforeUnmount, onMounted, onUpdated } from 'vue';
+import type { StyleValue } from 'vue';
+import { baseProps } from '../common/props';
 import {
   horizontalScrollContextKey,
   type HorizontalScrollRect,
 } from '../lk-horizontal-scroll/horizontal-scroll.context';
 
 defineOptions({ name: 'LkHorizontalScrollItem', options: { virtualHost: true } });
+defineProps(baseProps);
 const instance = getCurrentInstance();
 const context = inject(horizontalScrollContextKey, null);
 let unregister: (() => void) | undefined;
@@ -38,7 +41,9 @@ onBeforeUnmount(() => unregister?.());
 </script>
 
 <template>
-  <view class="lk-horizontal-scroll-item"><slot /></view>
+  <view :id="id" class="lk-horizontal-scroll-item" :class="customClass" :style="customStyle as StyleValue">
+    <slot />
+  </view>
 </template>
 
 <style lang="scss" scoped>

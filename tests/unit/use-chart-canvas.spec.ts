@@ -1,6 +1,23 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createRenderer, defineComponent } from 'vue';
-import { useChartCanvas, type ChartRenderer } from '../../src/uni_modules/lucky-ui/composables/useChartCanvas';
+import { createRenderer, defineComponent, ref } from 'vue';
+import { useChartCanvas, useChartIds, type ChartRenderer } from '../../src/uni_modules/lucky-ui/composables/useChartCanvas';
+
+it('keeps a stable, independent canvas id for charts mounted in the same millisecond', () => {
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+  try {
+    const id = ref('');
+    const first = useChartIds('lk-chart-ring', () => id.value);
+    const other = useChartIds('lk-chart-ring', () => '');
+    const initial = first.canvasId.value;
+    expect(initial).not.toBe(other.canvasId.value);
+    id.value = 'progress';
+    expect(first.canvasId.value).toBe('progress__canvas');
+    id.value = '';
+    expect(first.canvasId.value).toBe(initial);
+  } finally {
+    clock.mockRestore();
+  }
+});
 
 type TestNode = Record<string, unknown>;
 type TestElement = TestNode;

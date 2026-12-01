@@ -8,6 +8,12 @@
   overflow: hidden;
   background: var(--lk-fill-1);
 
+  @include m(scale-down) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
   @include e(inner) {
     width: 100%;
     height: 100%;

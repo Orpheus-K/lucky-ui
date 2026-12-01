@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { StyleValue } from 'vue';
 import { computed, onUnmounted, ref, watch } from 'vue';
-import { useChartCanvas } from '../../composables/useChartCanvas';
+import { useChartCanvas, useChartIds } from '../../composables/useChartCanvas';
 import { LiteChartEffect, movingWindow, oscillate } from '../../core/src/chart';
 import {
   buildBrandPalette,
@@ -30,14 +30,7 @@ defineOptions({ name: 'LkChartRing' });
 
 const props = defineProps(chartRingProps);
 
-let uidSeed = 0;
-function uid(prefix: string) {
-  uidSeed += 1;
-  return `${prefix}-${Date.now()}-${uidSeed}`;
-}
-
-const wrapperId = computed(() => props.id || uid('lk-chart-ring'));
-const canvasId = computed(() => `${wrapperId.value}__canvas`);
+const { wrapperId, canvasId } = useChartIds('lk-chart-ring', () => props.id);
 const effectPhase = ref(0);
 
 const heightStyle = computed(() => resolveChartRingHeightStyle(props.height));

@@ -6,8 +6,11 @@ import {
   onUnmounted,
   nextTick,
   getCurrentInstance,
+  watch,
 } from 'vue';
 import { normalizeAnimationRepeat } from '../core/src/chart';
+import { cancelFrame as cAF, requestFrame as rAF } from '../utils/animation-frame';
+import { themeStore } from '../theme/src/theme-store';
 
 type Canvas2DLike = CanvasRenderingContext2D & {
   setTransform?: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
@@ -40,13 +43,14 @@ type UniChartApi = typeof uni & {
 
 export type MaybeCanvas2DContext = Canvas2DLike;
 
-const raf = globalThis.requestAnimationFrame?.bind(globalThis);
-const caf = globalThis.cancelAnimationFrame?.bind(globalThis);
-const hasRAF = typeof raf === 'function' && typeof caf === 'function';
-const rAF = (cb: () => void): number =>
-  hasRAF ? raf!(cb) : (setTimeout(cb, 16) as unknown as number);
-const cAF = (id: number): void =>
-  hasRAF ? caf!(id) : clearTimeout(id as unknown as ReturnType<typeof setTimeout>);
+let chartSequence = 0;
+
+export function useChartIds(prefix: string, explicitId: () => string) {
+  const defaultId = `${prefix}-${++chartSequence}`;
+  const wrapperId = computed(() => explicitId() || defaultId);
+  const canvasId = computed(() => `${wrapperId.value}__canvas`);
+  return { wrapperId, canvasId };
+}
 
 type LegacyCanvasContextLike = {
   [key: string]: unknown;
@@ -629,6 +633,13 @@ export function useChartCanvas<TExtra = unknown>(options: UseChartCanvasOptions)
       scheduleRender(1);
     }
   }
+
+  watch(
+    [() => themeStore.brandColor, () => themeStore.theme],
+    () => {
+      if (ready.value) scheduleRender();
+    }
+  );
 
   onMounted(() => {
     init();

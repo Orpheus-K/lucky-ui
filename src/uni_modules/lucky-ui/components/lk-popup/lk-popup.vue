@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { requestFrame } from '../../utils/animation-frame';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import type { StyleValue } from 'vue';
 import LkOverlay from '../lk-overlay/lk-overlay.vue';
@@ -183,13 +184,7 @@ function touchClientY(e: PopupTouchEvent): number {
 }
 
 function doubleRaf(cb: () => void): void {
-  const raf =
-    typeof globalThis.requestAnimationFrame === 'function'
-      ? globalThis.requestAnimationFrame.bind(globalThis)
-      : (fn: FrameRequestCallback) => globalThis.setTimeout(fn, 16);
-  raf(() => {
-    raf(cb);
-  });
+  requestFrame(() => requestFrame(cb));
 }
 
 function preventTouchMoveIfPossible(e: unknown): void {

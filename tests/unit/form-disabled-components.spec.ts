@@ -3534,6 +3534,37 @@ describe('documented form controls inherit Form.disabled', () => {
     mounted.app.unmount();
   });
 
+  it('Upload sends HTTP errors to fail and permits a successful retry', async () => {
+    let finish!: (response: { statusCode: number; data: string }) => Promise<void>;
+    vi.stubGlobal('uni', {
+      ...uni,
+      uploadFile: (options: { success: typeof finish }) => { finish = options.success; },
+    });
+    const files = ref<UploadFile[]>([{ uid: 'http', url: 'local.png', name: 'local.png', status: 'fail' }]);
+    const fail = vi.fn();
+    const success = vi.fn();
+    const mounted = mountControl(LkUpload, makeForm(), () => ({
+      modelValue: files.value,
+      action: '/upload',
+      onFail: fail,
+      onSuccess: success,
+      'onUpdate:modelValue': (next: UploadFile[]) => { files.value = next; },
+    }));
+    try {
+      await mounted.exposed()?.retryUpload(0 as never);
+      await finish({ statusCode: 503, data: 'unavailable' });
+      expect(files.value[0].status).toBe('fail');
+      expect(fail).toHaveBeenCalledOnce();
+      expect(success).not.toHaveBeenCalled();
+      await mounted.exposed()?.retryUpload(0 as never);
+      await finish({ statusCode: 201, data: 'created' });
+      expect(files.value[0].status).toBe('success');
+      expect(success).toHaveBeenCalledOnce();
+    } finally {
+      mounted.app.unmount();
+    }
+  });
+
   it('Upload afterRead mutates component-owned files, publishes them, and feeds customRequest without touching parent inputs', async () => {
     let chooseSuccess:
       | ((result: {
@@ -3570,7 +3601,6 @@ describe('documented form controls inherit Form.disabled', () => {
           uploadApi = value as typeof uploadApi;
         },
         modelValue: files.value,
-        action: '/upload',
         afterRead,
         customRequest: (options: { file: UploadFile }) => {
           requestFile = options.file;
@@ -3582,7 +3612,7 @@ describe('documented form controls inherit Form.disabled', () => {
     );
     await nextTick();
 
-    await uploadApi?.chooseFile();
+    uploadApi?.chooseFile();
     expect(chooseSuccess).toBeTypeOf('function');
     chooseSuccess?.({
       tempFilePaths: ['selected.png'],

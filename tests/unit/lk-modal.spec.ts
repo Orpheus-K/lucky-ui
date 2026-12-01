@@ -327,7 +327,8 @@ describe('lk-modal transition and action rules', () => {
 
     expect(source).toContain(':close-on-click="overlayCloseOnClick"');
     expect(source).toContain('@update:model-value="onOverlayModelUpdate"');
-    expect(source).toContain('class="lk-modal__footer-btn lk-modal__confirm"');
+    expect(source).toMatch(/<view\s+v-if="showClose"\s+class="lk-modal__close"/);
+    expect(source).toMatch(/<view class="lk-modal__footer-btn">\s*<lk-button\s+custom-class="lk-modal__confirm"/);
     expect(source).toContain(':loading="confirming"');
     expect(source).toContain(':disabled="actionsDisabled"');
     expect(source).toContain("'is-loading': confirming");

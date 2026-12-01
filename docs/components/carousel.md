@@ -157,7 +157,7 @@ import CarouselDemo from '@/pages_sub/components/demos/carousel-demo.vue'
 | peekNextMargin | 露出模式后侧留白 | `string` | `''` |
 | indicatorAnimated | 指示器是否带动画 | `boolean` | `undefined` |
 | autoHeight | 是否根据当前内容自适应高度 | `boolean` | `undefined` |
-| height | 固定高度；关闭自适应时生效 | `string \| number` | `'320rpx'` |
+| height | 关闭自适应时的轮播总高度。显示外置指示器时，内容可用高度等于总高度减去指示器占位 | `string \| number` | `'320rpx'` |
 | indicatorOverlay | 指示器是否覆盖在内容上方 | `boolean` | `true` |
 | loop | 是否循环播放 | `boolean` | `true` |
 | id | 根节点 id | `string` | `''` |

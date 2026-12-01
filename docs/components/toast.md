@@ -22,6 +22,10 @@ phone: toast
 如果暂不使用 `LkRoot`，也可以直接放置低层 Toast 管理器：
 
 ```vue
+<script setup lang="ts">
+import LkToastManager from '@/uni_modules/lucky-ui/components/lk-toast/lk-toast-manager.vue';
+</script>
+
 <template>
   <view>
     <page-layout />

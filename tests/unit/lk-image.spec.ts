@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createImageInitialState,
+  resolveImageMode,
   resolveImageClickPayload,
   resolveImagePreviewPayload,
   resolveImageRootStyle,
@@ -11,6 +12,11 @@ import {
 } from '../../src/uni_modules/lucky-ui/components/lk-image/image.utils';
 
 describe('lk-image state and preview rules', () => {
+  it('maps all documented fit values to native image modes', () => {
+    const fits = ['cover', 'contain', 'fill', 'none', 'scale-down'] as const;
+    expect(fits.map(resolveImageMode)).toEqual(['aspectFill', 'aspectFit', 'scaleToFill', 'center', 'aspectFit']);
+  });
+
   it('starts and resets to loading state without error', () => {
     expect(createImageInitialState()).toEqual({ loading: true, error: false });
     expect(resolveImageStateOnSrcChange()).toEqual({ loading: true, error: false });

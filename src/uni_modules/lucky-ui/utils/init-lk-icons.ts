@@ -1,9 +1,14 @@
-// 在 App 启动时调用此方法（mp-weixin 真机关键）
-export type InitFontOptions =
-  | { source: 'cdn'; url: string } // https 地址，需在 downloadFile 合法域名
-  | { source: 'base64'; data: string; format?: 'woff' | 'truetype' }; // 仅 base64 内容，不包含 data: 前缀
+import { ref } from 'vue';
 
-let loaded = false;
+// Idle also supports apps that load their own copy of the font.
+export const iconFontState = ref<'idle' | 'loading' | 'ready' | 'failed'>('idle');
+
+export type InitFontOptions =
+  | { source: 'cdn'; url: string }
+  | { source: 'base64'; data: string; format?: 'woff' | 'truetype' };
+
+let globallyLoaded = false;
+let pending: Promise<void> | undefined;
 
 type FontFaceOptions = {
   family: string;
@@ -13,76 +18,73 @@ type FontFaceOptions = {
   fail: (error: unknown) => void;
 };
 
-type UniFontFaceApi = typeof uni & {
-  loadFontFace(options: FontFaceOptions): void;
-};
+type FontApi = { loadFontFace: (options: FontFaceOptions) => void };
+declare const wx: FontApi;
 
-function hasReadyPage(): boolean {
-  try {
-    const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
-    return Array.isArray(pages) && pages.length > 0;
-  } catch {
-    return false;
+async function waitForPageReady(): Promise<void> {
+  for (let i = 0; i < 20; i += 1) {
+    try {
+      if (typeof getCurrentPages === 'function' && getCurrentPages()?.length) return;
+    } catch {
+      // Some hosts expose the page API before the first page exists.
+    }
+    await new Promise(resolve => setTimeout(resolve, 50));
   }
 }
 
-async function waitForPageReady(maxRetry = 20, interval = 50): Promise<void> {
-  for (let i = 0; i < maxRetry; i += 1) {
-    if (hasReadyPage()) return;
-    await new Promise(resolve => setTimeout(resolve, interval));
-  }
+function injectFont(api: FontApi, source: string, global: boolean): Promise<void> {
+  return new Promise((resolve, reject) => {
+    api.loadFontFace({
+      family: 'lk-icons',
+      source,
+      ...(global ? { global: true } : {}),
+      success: resolve,
+      fail: reject,
+    });
+  });
 }
 
-export async function initLkIconsFont(opt: InitFontOptions) {
-  if (loaded) return;
-  const family = 'lk-icons';
-  let source = '';
-
-  if (opt.source === 'cdn') {
-    source = `url("${opt.url}")`;
-  } else {
-    const format = opt.format ?? 'woff';
-    const mime = format === 'woff' ? 'font/woff' : 'font/truetype';
-    source = `url("data:${mime};charset=utf-8;base64,${opt.data}") format("${format}")`;
-  }
-
+async function loadFont(opt: InitFontOptions) {
+  const mime = opt.source === 'base64' && opt.format === 'truetype' ? 'font/ttf' : 'font/woff';
+  const url = opt.source === 'cdn' ? opt.url : `data:${mime};base64,${opt.data.replace(/\s/g, '')}`;
+  const source = `url("${url}")`;
+  let native: FontApi | undefined;
+  // #ifdef MP-WEIXIN
+  if (typeof wx !== 'undefined' && typeof wx.loadFontFace === 'function') native = wx;
+  // #endif
+  const api = native ?? uni;
   try {
     // #ifndef H5
-    // 小程序/App 启动早期无 page 实例时，global 加载可能触发 $page undefined。
-    // 延迟到页面可用后再加载字体。
-    await new Promise(resolve => setTimeout(resolve, 200));
-    await waitForPageReady();
+    if (!native) await waitForPageReady();
     // #endif
-
-    await new Promise<void>((resolve, reject) => {
-      (uni as UniFontFaceApi).loadFontFace({
-        family,
-        source,
-        // 全局生效，避免局部页面未加载到字体
-        global: true,
-        success: () => resolve(),
-        fail: reject,
-      });
-    });
-    loaded = true;
-  } catch (e) {
+    await injectFont(api, source, true);
+    globallyLoaded = true;
+    iconFontState.value = 'ready';
+  } catch {
+    // #ifndef H5
     try {
-      // #ifndef H5
-      // 部分宿主对 global 参数支持不稳定，降级为局部注入。
-      await new Promise<void>((resolve, reject) => {
-        (uni as UniFontFaceApi).loadFontFace({
-          family,
-          source,
-          success: () => resolve(),
-          fail: reject,
-        });
-      });
-      loaded = true;
+      await waitForPageReady();
+      await injectFont(api, source, false);
+      // Other pages can still retry global registration.
+      iconFontState.value = 'ready';
       return;
-      // #endif
     } catch {
-      // ignore fallback error
+      // Report the failure once, below.
     }
-    console.warn('[lk-icons] font load failed', e);
+    // #endif
+    iconFontState.value = 'failed';
+    // Native errors can include the complete Base64 font.
+    console.warn('[lk-icons] font load failed');
   }
+}
+
+export function initLkIconsFont(opt: InitFontOptions): Promise<void> {
+  if (globallyLoaded) return Promise.resolve();
+  if (!pending) {
+    iconFontState.value = 'loading';
+    pending = loadFont(opt).finally(() => {
+      pending = undefined;
+    });
+  }
+  return pending;
 }

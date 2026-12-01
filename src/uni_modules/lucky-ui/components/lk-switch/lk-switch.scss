@@ -34,6 +34,8 @@
   }
 
   @include e(knob) {
+    position: relative;
+    inset-inline-start: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -43,7 +45,7 @@
     border-radius: 50%;
     box-shadow: var(--lk-shadow-sm);
     transition:
-      transform var(--switch-duration) ease,
+      inset-inline-start var(--switch-duration) ease,
       width var(--switch-duration) ease;
   }
 
@@ -60,7 +62,7 @@
     background: var(--switch-active-color);
 
     .lk-switch__knob {
-      transform: translateX(var(--switch-translate));
+      inset-inline-start: var(--switch-translate);
     }
 
     .lk-switch__spinner {
@@ -97,7 +99,7 @@
     }
 
     &.is-checked .lk-switch__knob {
-      transform: translateX(calc(var(--switch-translate) - var(--lk-rpx-8)));
+      inset-inline-start: calc(var(--switch-translate) - var(--lk-rpx-8));
     }
   }
 }

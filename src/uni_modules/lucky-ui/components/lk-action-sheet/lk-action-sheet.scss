@@ -69,7 +69,7 @@
     }
 
     & + & {
-      border-top: var(--lk-rpx-2) solid var(--lk-color-border-light);
+      box-shadow: inset 0 var(--lk-rpx-2) var(--lk-color-border-light);
     }
 
     @include when(disabled) {
@@ -98,8 +98,11 @@
     background: var(--_bg);
     text-align: center;
     font-size: var(--_cancel-fs);
+    line-height: 1.2;
+    display: flex;
+    flex-direction: column;
     transition: background-color 0.2s;
-    border-top: var(--lk-rpx-2) solid var(--lk-color-border-light);
+    box-shadow: inset 0 var(--lk-rpx-2) var(--lk-color-border-light);
 
     &:active {
       background: var(--lk-bg-active);

@@ -148,15 +148,19 @@ function updateSlider() {
   q.exec(res => {
     const wrap = res?.[0];
     const items = res?.[1];
-    if (!wrap || typeof wrap.left !== 'number' || !items?.length) return;
+    if (!wrap || typeof wrap.left !== 'number' || !items?.length) {
+      sliderStyle.value = { opacity: '0' };
+      return;
+    }
 
     applySliderMetrics(wrap, items);
   });
 }
 
+let initialMeasure: ReturnType<typeof setTimeout>;
 onMounted(() => {
   scheduleSliderUpdate();
-  setTimeout(updateSlider, 50);
+  initialMeasure = setTimeout(updateSlider, 50);
   // #ifdef H5
   if (typeof ResizeObserver !== 'undefined') {
     const el = rootRef.value ? rootRef.value.$el || rootRef.value : null;
@@ -171,11 +175,13 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  clearTimeout(initialMeasure);
   if (resizeObserver) {
     resizeObserver.disconnect();
     resizeObserver = null;
   }
 });
+defineExpose({ refresh: scheduleSliderUpdate });
 </script>
 
 <template>
@@ -183,7 +189,10 @@ onBeforeUnmount(() => {
     :id="id"
     ref="rootRef"
     class="lk-segmented"
-    :class="[customClass, `lk-segmented--${size}`, { 'lk-segmented--block': block }]"
+    :class="[customClass, `lk-segmented--${size}`, {
+      'lk-segmented--block': block,
+      'is-unmeasured': sliderStyle.opacity !== '1',
+    }]"
     :style="rootStyle"
   >
     <view class="lk-segmented__slider" :style="sliderStyle" />

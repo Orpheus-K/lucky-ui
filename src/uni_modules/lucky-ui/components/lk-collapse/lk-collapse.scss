@@ -32,15 +32,11 @@
   }
 
   @include m(card) {
-    > :not(:first-child) {
-      margin-top: var(--lk-collapse-gap);
-    }
+    row-gap: var(--lk-collapse-gap);
   }
 
   @include m(ghost) {
-    > :not(:first-child) {
-      margin-top: var(--lk-collapse-gap);
-    }
+    row-gap: var(--lk-collapse-gap);
   }
 }
 

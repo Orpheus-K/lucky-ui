@@ -88,6 +88,11 @@ export function resolveTagStyle(options: ResolveTagStyleOptions): CSSProperties 
     const semanticColor = resolveTagSemanticColor(options.color);
     style.color = semanticColor.text;
     style.background = semanticColor.bg;
+    if (semanticColor.bg === semanticColor.text && !options.bgColor) {
+      // A CSS variable or named color must be resolved by the rendering engine.
+      style.background = 'transparent';
+      style['--lk-tag-tint'] = semanticColor.text;
+    }
     style.boxShadow = 'none';
   }
 

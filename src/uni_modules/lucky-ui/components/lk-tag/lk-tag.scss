@@ -6,7 +6,9 @@
   --_py: var(--lk-rpx-8);
   --_radius: var(--lk-radius-full);
   --_icon-gap: var(--lk-spacing-xs);
+  --lk-tag-tint: transparent;
   display: inline-flex;
+  position: relative;
   align-items: center;
   justify-content: center;
   font-size: var(--_fs);
@@ -23,6 +25,16 @@
   background: var(--lk-fill-1);
   color: var(--lk-text-regular);
   transition: all var(--lk-transition-fast);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--lk-tag-tint, transparent);
+    opacity: 0.12;
+    pointer-events: none;
+  }
 
   @include m(sm) {
     --_fs: var(--lk-rpx-22);
@@ -69,6 +81,7 @@
   }
 
   @include e(content) {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -87,6 +100,7 @@
   }
 
   @include e(close) {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;

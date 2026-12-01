@@ -1,18 +1,7 @@
 import { ref, watch, computed, nextTick, isRef, onBeforeUnmount } from 'vue';
 import type { CSSProperties, Ref } from 'vue';
 import { Locale } from '../locale';
-
-/**
- * requestAnimationFrame 降级
- * 小程序环境中 requestAnimationFrame 不可用，使用 setTimeout 作为 fallback
- */
-const raf = globalThis.requestAnimationFrame?.bind(globalThis);
-const caf = globalThis.cancelAnimationFrame?.bind(globalThis);
-const hasRAF = typeof raf === 'function' && typeof caf === 'function';
-const rAF = (cb: () => void): number =>
-  hasRAF ? raf!(cb) : (setTimeout(cb, 16) as unknown as number);
-const cAF = (id: number): void =>
-  hasRAF ? caf!(id) : clearTimeout(id as unknown as ReturnType<typeof setTimeout>);
+import { cancelFrame as cAF, requestFrame as rAF } from '../utils/animation-frame';
 
 /**
  * 动画配置类型

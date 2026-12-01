@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { StyleValue } from 'vue';
 import { computed, onUnmounted, ref, watch } from 'vue';
-import { useChartCanvas, type MaybeCanvas2DContext } from '../../composables/useChartCanvas';
+import { useChartCanvas, useChartIds, type MaybeCanvas2DContext } from '../../composables/useChartCanvas';
 import {
   formatLiteChartTooltipText,
   getLiteChartPositions,
@@ -33,14 +33,7 @@ defineOptions({ name: 'LkChartSparkline' });
 const props = defineProps(chartSparklineProps);
 const emit = defineEmits(chartSparklineEmits);
 
-let uidSeed = 0;
-function uid(prefix: string) {
-  uidSeed += 1;
-  return `${prefix}-${Date.now()}-${uidSeed}`;
-}
-
-const wrapperId = computed(() => props.id || uid('lk-chart-sparkline'));
-const canvasId = computed(() => `${wrapperId.value}__canvas`);
+const { wrapperId, canvasId } = useChartIds('lk-chart-sparkline', () => props.id);
 const hoverIndex = ref(-1);
 const effectPhase = ref(0);
 const tooltipState = ref(CHART_SPARKLINE_EMPTY_TOOLTIP);

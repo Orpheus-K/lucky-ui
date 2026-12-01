@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { StyleValue } from 'vue';
-import { computed, reactive, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { imageProps, imageEmits } from './image.props';
 import { useLocale } from '../../composables/useLocale';
 import {
   createImageInitialState,
+  resolveImageMode,
   resolveImageClickPayload,
   resolveImagePreviewPayload,
   resolveImageRootStyle,
@@ -21,15 +22,26 @@ const emit = defineEmits(imageEmits);
 const { t } = useLocale('image');
 
 const state = reactive(createImageInitialState());
+const naturalSize = ref<{ width: number; height: number }>();
+const scaleDownStyle = computed(() => {
+  if (props.fit !== 'scale-down' || !naturalSize.value) return;
+  return {
+    maxWidth: `${naturalSize.value.width}px`,
+    maxHeight: `${naturalSize.value.height}px`,
+  };
+});
 
 watch(
   () => props.src,
   () => {
+    naturalSize.value = undefined;
     Object.assign(state, resolveImageStateOnSrcChange());
   }
 );
 
-function onLoad(e: unknown) {
+function onLoad(e: Event) {
+  const size = (e as CustomEvent<{ width: number; height: number }>).detail;
+  if (size && size.width > 0 && size.height > 0) naturalSize.value = size;
   Object.assign(state, resolveImageStateOnLoad());
   emit('load', e);
 }
@@ -63,12 +75,19 @@ const rootStyle = computed<StyleValue>(() =>
 </script>
 
 <template>
-  <view :id="id" class="lk-image" :class="customClass" :style="rootStyle" @tap="onClick">
+  <view
+    :id="id"
+    class="lk-image"
+    :class="[customClass, { 'lk-image--scale-down': fit === 'scale-down' }]"
+    :style="rootStyle"
+    @tap="onClick"
+  >
     <image
       v-if="!state.error"
       class="lk-image__inner"
       :src="src"
-      :mode="fit"
+      :mode="resolveImageMode(fit)"
+      :style="scaleDownStyle"
       :lazy-load="lazy"
       @load="onLoad"
       @error="onError"

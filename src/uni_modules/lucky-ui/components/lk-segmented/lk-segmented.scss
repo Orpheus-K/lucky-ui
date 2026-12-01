@@ -119,6 +119,10 @@
     line-height: 1;
     color: inherit;
   }
+
+  &.is-unmeasured .lk-segmented__item.is-active {
+    background: var(--lk-seg-slider-bg);
+  }
 }
 
 /* 当被 scroll-view 包裹时，取消最大宽度限制以允许横向滚动 */

@@ -31,6 +31,7 @@ export const AUDIT_COMPONENT_SLUGS = [
   'form-group',
   'grid',
   'horizontal-scroll',
+  'horizontal-scroll-item',
   'icon',
   'image',
   'input',
@@ -291,6 +292,7 @@ function normalizeEnum<T extends string>(
 }
 
 function getPreviewSlug(component: AuditComponentSlug): string {
+  if (component === 'horizontal-scroll-item') return 'horizontal-scroll';
   return component === 'preload-debugger' ? 'preload' : component;
 }
 

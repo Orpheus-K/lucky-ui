@@ -112,7 +112,7 @@ export function resolveTabbarRootClass(options: {
 }) {
   return [
     options.customClass,
-    `lk-tabbar--${options.mode}`,
+    options.mode === TabbarMode.Fixed ? 'lk-tabbar--mode-fixed' : `lk-tabbar--${options.mode}`,
     {
       'lk-tabbar--fixed': options.fixed,
       'lk-tabbar--safe-area': options.safeArea,

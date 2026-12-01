@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { StyleValue } from 'vue';
 import { computed, ref, watch, onUnmounted } from 'vue';
-import { useChartCanvas } from '../../composables/useChartCanvas';
+import { useChartCanvas, useChartIds } from '../../composables/useChartCanvas';
 import { buildBrandPalette, resolveBrandBaseColor, rgbaFromHex } from '../../utils/chart-colors';
 import { chartLineProps, chartLineEmits } from './chart-line.props';
 import {
@@ -37,14 +37,7 @@ const CHART_LINE_GRID_COLOR = 'rgba(148, 163, 184, 0.14)';
 const CHART_LINE_AXIS_COLOR = 'rgba(148, 163, 184, 0.28)';
 const CHART_LINE_AXIS_LABEL_COLOR = 'rgba(148, 163, 184, 0.74)';
 
-let uidSeed = 0;
-function uid(prefix: string) {
-  uidSeed += 1;
-  return `${prefix}-${Date.now()}-${uidSeed}`;
-}
-
-const wrapperId = computed(() => props.id || uid('lk-chart-line'));
-const canvasId = computed(() => `${wrapperId.value}__canvas`);
+const { wrapperId, canvasId } = useChartIds('lk-chart-line', () => props.id);
 
 const heightStyle = computed(() => resolveChartLineHeightStyle(props.height));
 const rootStyle = computed<StyleValue>(() =>

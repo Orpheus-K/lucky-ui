@@ -1,4 +1,17 @@
 import type { StyleValue } from 'vue';
+import type { ImageFit } from './image.props';
+
+const nativeImageModes = {
+  cover: 'aspectFill',
+  contain: 'aspectFit',
+  fill: 'scaleToFill',
+  none: 'center',
+  'scale-down': 'aspectFit',
+} as const;
+
+export function resolveImageMode(fit: ImageFit) {
+  return nativeImageModes[fit] ?? fit;
+}
 
 export interface ImageState {
   loading: boolean;

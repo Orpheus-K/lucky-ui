@@ -9,9 +9,13 @@ phone: collapse
 
 ## 基础用法
 
+使用按同名目录查找组件的 easycom 配置时，显式导入位于 `lk-collapse/` 下的子组件。多项展开模式支持替换数组，也支持对响应式数组调用 `push` 或 `splice`。
+
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
+import LkCollapse from '@/uni_modules/lucky-ui/components/lk-collapse/lk-collapse.vue'
+import LkCollapseItem from '@/uni_modules/lucky-ui/components/lk-collapse/lk-collapse-item.vue'
 
 const activeNames = ref(['1'])
 </script>
