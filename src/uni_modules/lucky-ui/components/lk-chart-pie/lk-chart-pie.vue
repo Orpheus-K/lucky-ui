@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { StyleValue } from 'vue';
 import { computed, ref, watch, onUnmounted } from 'vue';
-import { useChartCanvas } from '../../composables/useChartCanvas';
+import { useChartCanvas, useChartIds } from '../../composables/useChartCanvas';
 import {
   buildBrandPalette,
   getCssVarColor,
@@ -43,14 +43,7 @@ defineOptions({ name: 'LkChartPie' });
 const props = defineProps(chartPieProps);
 const emit = defineEmits(chartPieEmits);
 
-let uidSeed = 0;
-function uid(prefix: string) {
-  uidSeed += 1;
-  return `${prefix}-${Date.now()}-${uidSeed}`;
-}
-
-const wrapperId = computed(() => props.id || uid('lk-chart-pie'));
-const canvasId = computed(() => `${wrapperId.value}__canvas`);
+const { wrapperId, canvasId } = useChartIds('lk-chart-pie', () => props.id);
 
 const heightStyle = computed(() => resolveChartPieHeightStyle(props.height));
 const rootStyle = computed<StyleValue>(() =>

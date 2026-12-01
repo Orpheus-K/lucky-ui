@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { StyleValue } from 'vue';
 import { computed, onUnmounted, ref, watch } from 'vue';
-import { useChartCanvas, type MaybeCanvas2DContext } from '../../composables/useChartCanvas';
+import { useChartCanvas, useChartIds, type MaybeCanvas2DContext } from '../../composables/useChartCanvas';
 import { LiteChartEffect } from '../../core/src/chart';
 import {
   buildBrandPalette,
@@ -31,14 +31,7 @@ defineOptions({ name: 'LkChartRadarLite' });
 
 const props = defineProps(chartRadarLiteProps);
 
-let uidSeed = 0;
-function uid(prefix: string) {
-  uidSeed += 1;
-  return `${prefix}-${Date.now()}-${uidSeed}`;
-}
-
-const wrapperId = computed(() => props.id || uid('lk-chart-radar-lite'));
-const canvasId = computed(() => `${wrapperId.value}__canvas`);
+const { wrapperId, canvasId } = useChartIds('lk-chart-radar-lite', () => props.id);
 const effectPhase = ref(0);
 
 const heightStyle = computed(() => resolveChartRadarLiteHeightStyle(props.height));

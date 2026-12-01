@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import * as VueRuntime from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 import * as TransitionModule from '../../src/uni_modules/lucky-ui/composables/useTransition';
+import * as AnimationFrameModule from '../../src/uni_modules/lucky-ui/utils/animation-frame';
 import * as PopupPropsModule from '../../src/uni_modules/lucky-ui/components/lk-popup/popup.props';
 import * as PopupUtilsModule from '../../src/uni_modules/lucky-ui/components/lk-popup/popup.utils';
 
@@ -133,6 +134,7 @@ function compileProductionPopup(): VueRuntime.Component {
   const childModule = { __esModule: true, default: EmptyChild };
   const requireFromPopup = (request: string): unknown => {
     if (request === 'vue') return VueRuntime;
+    if (request === '../../utils/animation-frame') return AnimationFrameModule;
     if (request === './popup.props') return PopupPropsModule;
     if (request === './popup.utils') return PopupUtilsModule;
     if (request === '@/uni_modules/lucky-ui/composables/useTransition') return TransitionModule;

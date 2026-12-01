@@ -10,6 +10,7 @@ import { themeStore } from '../../src/uni_modules/lucky-ui/theme/src/theme-store
 import {
   cssColorToRgb,
   generateBrandShade,
+  resolveBrandBaseColor,
 } from '../../src/uni_modules/lucky-ui/utils/chart-colors';
 
 const BRAND_LEVELS = [100, 200, 300, 400, 500, 600, 700, 800, 900] as const;
@@ -80,6 +81,7 @@ describe('theme brand color palette', () => {
 
     try {
       expect(extractBrandVars(themeStore.brandStyleVars)).toEqual(generateBrandVars(customColor));
+      expect(resolveBrandBaseColor()).toBe(customColor);
     } finally {
       themeStore.setBrandColor(DEFAULT_BRAND_COLOR);
       vi.unstubAllGlobals();

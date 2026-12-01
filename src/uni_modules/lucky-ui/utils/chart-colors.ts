@@ -1,3 +1,6 @@
+import { themeStore } from '../theme/src/theme-store';
+import { DEFAULT_BRAND_COLOR } from '../theme/src/brand-color';
+
 export type RGB = { r: number; g: number; b: number };
 
 function clamp01(n: number) {
@@ -147,15 +150,13 @@ export function resolveCanvasCssColor(options: {
 }
 
 export function resolveBrandBaseColor(): string {
-  // H5: 尝试读取真实主题色；其他端 fallback 到设计令牌默认品牌基色
+  // Canvas needs a resolved color even on platforms without a DOM.
   const css =
     getCssVarColor('--lk-chart-primary') ||
     getCssVarColor('--color-brand-primary') ||
     getCssVarColor('--lk-color-primary');
-  const rgb = css ? css.trim() : '';
-  // 只在能解析成 hex 时才用（避免返回 rgb()/var() 导致 canvas 不识别）
-  if (rgb && rgb.startsWith('#')) return rgb;
-  return '#6965db';
+  const rgb = (css && cssColorToRgb(css)) || cssColorToRgb(themeStore.brandColor);
+  return rgb ? rgbToHex(rgb) : DEFAULT_BRAND_COLOR;
 }
 
 export function buildBrandPalette(brandBaseHex: string) {

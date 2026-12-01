@@ -12,6 +12,7 @@ import './fonts/lk-icons.css';
 // #ifdef MP-WEIXIN
 // 小程序端：仅导入 icon class 定义，字体文件通过 loadFontFace 动态加载
 import './fonts/lk-icons-definitions.css';
+import { iconFontState } from '../../utils/init-lk-icons';
 // #endif
 
 defineOptions({
@@ -27,6 +28,12 @@ const emit = defineEmits(iconEmits);
 const attrs = useAttrs();
 
 const iconChar = computed(() => iconCharOf(props.name));
+const visibleChar = computed(() => {
+  // #ifdef MP-WEIXIN
+  if (iconFontState.value === 'loading' || iconFontState.value === 'failed') return '';
+  // #endif
+  return iconChar.value;
+});
 
 const iconStyle = computed(() =>
   resolveIconStyle({
@@ -91,9 +98,9 @@ function handleClick(e: Event) {
     aria-hidden="true"
     @tap="handleClick"
   >
-    <text class="lk-icon">{{ iconChar }}</text>
+    <text class="lk-icon">{{ visibleChar }}</text>
   </view>
-  <text v-else :class="iconClass" :style="mergedIconStyle" aria-hidden="true" @tap="handleClick">{{ iconChar }}</text>
+  <text v-else :class="iconClass" :style="mergedIconStyle" aria-hidden="true" @tap="handleClick">{{ visibleChar }}</text>
 </template>
 
 <style lang="scss">
