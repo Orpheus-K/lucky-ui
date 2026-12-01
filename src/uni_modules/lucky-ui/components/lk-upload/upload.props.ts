@@ -201,6 +201,8 @@ export const uploadEmits = {
   clickPreview: (_file: UploadFile, _detail: { index: number }) => true,
   /** 点击上传区域 */
   clickUpload: (_e: unknown) => true,
+  /** 选文件失败（主动取消不触发） */
+  chooseError: (_error: unknown) => true,
   /** 重新上传 */
   retry: (_file: UploadFile, _detail: { index: number }) => true,
   /** 上传进度 */

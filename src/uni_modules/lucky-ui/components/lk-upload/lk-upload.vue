@@ -273,15 +273,27 @@ async function onSelect(e?: Event) {
     return;
   }
   emit('clickUpload', e);
-  if (!(await formDisabled.awaitInteractionCurrent(interaction))) return;
+  if (!formDisabled.isInteractionCurrent(interaction)) return;
   if (remainCount.value <= 0) return;
 
-  // #ifdef MP || APP-PLUS
-  chooseFileMp(interaction);
-  // #endif
-  // #ifdef H5
-  chooseFileH5(interaction);
-  // #endif
+  // Open the picker in the original user gesture; validate again when it returns.
+  try {
+    // #ifdef MP || APP-PLUS
+    chooseFileMp(interaction);
+    // #endif
+    // #ifdef H5
+    chooseFileH5(interaction);
+    // #endif
+  } catch (error) {
+    await reportChooseError(error, interaction);
+  }
+}
+
+async function reportChooseError(error: unknown, interaction: number) {
+  if (!(await formDisabled.awaitInteractionCurrent(interaction))) return;
+  const detail = error as { errMsg?: string; message?: string } | null;
+  if (/cancel/i.test(detail?.errMsg || detail?.message || '')) return;
+  emit('chooseError', error);
 }
 
 function chooseFileMp(interaction: number) {
@@ -291,9 +303,10 @@ function chooseFileMp(interaction: number) {
     uni.chooseVideo({
       sourceType: props.sourceType as string[],
       compressed: props.sizeType.includes('compressed'),
-      success(res: { tempFilePath: string; size: number; name?: string; type?: string }) {
-        if (!formDisabled.isInteractionCurrent(interaction)) return;
-        handleAfterChoose([createMpVideoUploadFile(res, genUid)], interaction);
+      fail: error => reportChooseError(error, interaction),
+      async success(res: { tempFilePath: string; size: number; name?: string; type?: string }) {
+        if (!(await formDisabled.awaitInteractionCurrent(interaction))) return;
+        await handleAfterChoose([createMpVideoUploadFile(res, genUid)], interaction);
       },
     });
     return;
@@ -303,11 +316,12 @@ function chooseFileMp(interaction: number) {
     count,
     sizeType: props.sizeType as UniApp.ChooseImageOptions['sizeType'],
     sourceType: props.sourceType as string[],
-    success(res: UniApp.ChooseImageSuccessCallbackResult) {
-      if (!formDisabled.isInteractionCurrent(interaction)) return;
+    fail: error => reportChooseError(error, interaction),
+    async success(res: UniApp.ChooseImageSuccessCallbackResult) {
+      if (!(await formDisabled.awaitInteractionCurrent(interaction))) return;
       const paths = Array.isArray(res.tempFilePaths) ? res.tempFilePaths : [];
       const infos = (res.tempFiles as Array<{ size?: number; name?: string; type?: string }>) || [];
-      handleAfterChoose(createMpImageUploadFiles(paths, infos, genUid), interaction);
+      await handleAfterChoose(createMpImageUploadFiles(paths, infos, genUid), interaction);
     },
   });
 }
@@ -319,10 +333,10 @@ function chooseFileH5(interaction: number) {
   if (props.inputAccept) input.accept = props.inputAccept;
   if (props.multiple && remainCount.value > 1) input.multiple = true;
 
-  input.onchange = () => {
-    if (!formDisabled.isInteractionCurrent(interaction)) return;
+  input.onchange = async () => {
+    if (!(await formDisabled.awaitInteractionCurrent(interaction))) return;
     const rawFiles = Array.from(input.files || []);
-    handleAfterChoose(createH5UploadFiles(rawFiles, remainCount.value, genUid), interaction);
+    await handleAfterChoose(createH5UploadFiles(rawFiles, remainCount.value, genUid), interaction);
   };
   input.click();
 }
@@ -390,7 +404,7 @@ async function handleAfterChoose(items: UploadFile[], interaction: number) {
   if (hookChanged) owned = await publishHookChanges(acceptedUids, interaction);
   if (!owned.length) return;
 
-  if (props.action) {
+  if (props.action || props.customRequest) {
     for (const file of owned) {
       if (!formDisabled.isInteractionCurrent(interaction)) return;
       await doUpload(file, interaction);
@@ -428,81 +442,18 @@ async function doUpload(sourceFile: UploadFile, interaction?: number) {
   )
     return;
 
-  if (props.customRequest) {
-    const customTask = props.customRequest({
-      file,
-      action: props.action,
-      name: props.name,
-      headers: props.headers,
-      data: props.data,
-      async onProgress(progress: number) {
-        const stage = claimUploadStage(record);
-        if (stage === undefined) return;
-        const currentFile = findActiveFile(record);
-        if (!currentFile) return;
-        currentFile.progress = progress;
-        emit('progress', currentFile, { progress });
-        if (!(await awaitRunCurrent(interaction)) || !ownsUploadStage(record, stage)) return;
-        await syncModel([...fileList.value], interaction, () => ownsUploadStage(record, stage));
-      },
-      async onSuccess(response: unknown) {
-        const stage = claimUploadStage(record, true);
-        if (stage === undefined) return;
-        const currentFile = findActiveFile(record);
-        if (!currentFile) return;
-        currentFile.status = UploadStatus.Success;
-        currentFile.progress = 100;
-        currentFile.message = '';
-        currentFile.response = response;
-        if (
-          !(await syncModel([...fileList.value], interaction, () =>
-            ownsUploadStage(record, stage)
-          )) ||
-          !ownsUploadStage(record, stage)
-        )
-          return;
-        completeUpload(record);
-        emit('success', currentFile, { response });
-      },
-      async onFail(error: unknown) {
-        const stage = claimUploadStage(record, true);
-        if (stage === undefined) return;
-        const currentFile = findActiveFile(record);
-        if (!currentFile) return;
-        currentFile.status = UploadStatus.Fail;
-        currentFile.message = t('failed');
-        if (
-          !(await syncModel([...fileList.value], interaction, () =>
-            ownsUploadStage(record, stage)
-          )) ||
-          !ownsUploadStage(record, stage)
-        )
-          return;
-        const failToken = Symbol(file.uid);
-        if (props.autoRemoveFail) failedAttemptTokens.set(file.uid, failToken);
-        completeUpload(record);
-        emit('fail', currentFile, { error });
-        if (!(await awaitRunCurrent(interaction))) return;
-        if (isDisabled.value) return;
-        if (props.autoRemoveFail) {
-          scheduleAutoRemove(currentFile, failToken, interaction);
-        }
-      },
-    });
-    if (customTask && typeof customTask.abort === 'function') {
-      if (isUploadCurrent(record)) record.abort = () => customTask.abort?.();
-      else customTask.abort();
-    }
-    return;
-  }
-
-  const uploadTask = uni.uploadFile({
-    url: props.action,
-    filePath: file.url,
-    name: props.name,
-    header: props.headers,
-    formData: props.data,
-    async success(res) {
+  const callbacks = {
+    async onProgress(progress: number) {
+      const stage = claimUploadStage(record);
+      if (stage === undefined) return;
+      const currentFile = findActiveFile(record);
+      if (!currentFile) return;
+      currentFile.progress = progress;
+      emit('progress', currentFile, { progress });
+      if (!(await awaitRunCurrent(interaction)) || !ownsUploadStage(record, stage)) return;
+      await syncModel([...fileList.value], interaction, () => ownsUploadStage(record, stage));
+    },
+    async onSuccess(response: unknown) {
       const stage = claimUploadStage(record, true);
       if (stage === undefined) return;
       const currentFile = findActiveFile(record);
@@ -510,7 +461,7 @@ async function doUpload(sourceFile: UploadFile, interaction?: number) {
       currentFile.status = UploadStatus.Success;
       currentFile.progress = 100;
       currentFile.message = '';
-      currentFile.response = res.data;
+      currentFile.response = response;
       if (
         !(await syncModel([...fileList.value], interaction, () =>
           ownsUploadStage(record, stage)
@@ -519,9 +470,9 @@ async function doUpload(sourceFile: UploadFile, interaction?: number) {
       )
         return;
       completeUpload(record);
-      emit('success', currentFile, { response: res.data });
+      emit('success', currentFile, { response });
     },
-    async fail(err) {
+    async onFail(error: unknown) {
       const stage = claimUploadStage(record, true);
       if (stage === undefined) return;
       const currentFile = findActiveFile(record);
@@ -538,31 +489,58 @@ async function doUpload(sourceFile: UploadFile, interaction?: number) {
       const failToken = Symbol(file.uid);
       if (props.autoRemoveFail) failedAttemptTokens.set(file.uid, failToken);
       completeUpload(record);
-      emit('fail', currentFile, { error: err });
+      emit('fail', currentFile, { error });
       if (!(await awaitRunCurrent(interaction))) return;
       if (isDisabled.value) return;
-
       if (props.autoRemoveFail) {
         scheduleAutoRemove(currentFile, failToken, interaction);
       }
     },
-  });
+  };
 
-  if (uploadTask && typeof uploadTask.onProgressUpdate === 'function') {
-    uploadTask.onProgressUpdate(async res => {
-      const stage = claimUploadStage(record);
-      if (stage === undefined) return;
-      const currentFile = findActiveFile(record);
-      if (!currentFile) return;
-      currentFile.progress = res.progress;
-      emit('progress', currentFile, { progress: res.progress });
-      if (!(await awaitRunCurrent(interaction)) || !ownsUploadStage(record, stage)) return;
-      await syncModel([...fileList.value], interaction, () => ownsUploadStage(record, stage));
+  try {
+    if (props.customRequest) {
+      const customTask = props.customRequest({
+        file,
+        action: props.action,
+        name: props.name,
+        headers: props.headers,
+        data: props.data,
+        ...callbacks,
+      });
+      if (customTask && typeof customTask.abort === 'function') {
+        if (isUploadCurrent(record)) record.abort = () => customTask.abort?.();
+        else customTask.abort();
+      }
+      return;
+    }
+    const uploadTask = uni.uploadFile({
+      url: props.action,
+      filePath: file.url,
+      name: props.name,
+      header: props.headers,
+      formData: props.data,
+      success(res) {
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          return callbacks.onSuccess(res.data);
+        }
+        return callbacks.onFail({
+          errMsg: `uploadFile:fail HTTP ${res.statusCode}`,
+          statusCode: res.statusCode,
+          data: res.data,
+        });
+      },
+      fail: callbacks.onFail,
     });
-  }
-  if (uploadTask && typeof uploadTask.abort === 'function') {
-    if (isUploadCurrent(record)) record.abort = () => uploadTask.abort();
-    else uploadTask.abort();
+    uploadTask?.onProgressUpdate?.(res => {
+      void callbacks.onProgress(res.progress);
+    });
+    if (uploadTask && typeof uploadTask.abort === 'function') {
+      if (isUploadCurrent(record)) record.abort = () => uploadTask.abort();
+      else uploadTask.abort();
+    }
+  } catch (error) {
+    await callbacks.onFail(error);
   }
 }
 

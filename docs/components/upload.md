@@ -123,6 +123,8 @@ const onCancel = () => {
 
 ## 自定义上传函数
 
+`customRequest` 可以独立使用。`action` 仅在使用内置上传，或自定义请求要读取该地址时填写。内置上传将 HTTP 2xx 视为成功，其他状态码通过 `fail` 返回，可以调用 `retryUpload(index)` 重试。
+
 通过 `customRequest` 接管上传过程。下面直接返回原生 `UploadTask` 的取消句柄，因此删除、清空、Form disabled 或卸载都能主动终止传输；若外部请求封装只返回 Promise，就不能伪装成可取消任务。
 
 ```vue
@@ -252,6 +254,7 @@ import UploadDemo from '@/pages_sub/components/demos/upload-demo.vue';
 | `clear`             | 清空文件                     | `()`                                            |
 | `clickPreview`      | 点击预览                     | `(file: UploadFile, { index })`                 |
 | `clickUpload`       | 点击上传区域                 | `(event)`                                       |
+| `chooseError`       | 选图或选视频失败时触发，用户取消时静默 | `(error)`                              |
 | `retry`             | 点击失败遮罩重新上传前触发   | `(file: UploadFile, { index })`                 |
 | `progress`          | 上传进度                     | `(file: UploadFile, { progress })`              |
 | `success`           | 上传成功                     | `(file: UploadFile, { response })`              |
