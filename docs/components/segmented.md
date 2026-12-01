@@ -49,6 +49,8 @@ const options = [
 <lk-segmented v-model="active" :options="options" block />
 ```
 
+微信小程序中，`block` 填满组件宿主。在横向 Flex 布局里，可将控件放进设置了 `flex: 1; min-width: 0` 的 `view`，让它占据标签旁的剩余宽度。
+
 ## 不同尺寸
 
 ```vue
@@ -191,6 +193,10 @@ import SegmentedDemo from '@/pages_sub/components/demos/segmented-demo.vue'
 | select | 选择值发生变化时触发 | `({ value, option, oldValue })` |
 | reselect | 点击当前已选项时触发 | `({ value, option, event })` |
 | click-disabled | 点击禁用选项时触发 | `({ value, option, event })` |
+
+### Methods
+
+隐藏页面或弹层首次显示时，选中项会直接显示底色。容器显示后可通过组件 ref 调用 `refresh()`，重新测量滑块并恢复切换动画。
 
 ### Slots
 

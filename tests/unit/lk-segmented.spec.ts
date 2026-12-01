@@ -92,6 +92,16 @@ describe('lk-segmented interaction rules', () => {
 
   it('hides the slider when the active value is absent or rect is missing', () => {
     expect(resolveSegmentedSliderStyle({
+      wrap: { left: 0 },
+      items: [{ left: 0, width: 0 }],
+      options,
+      activeValue: 'daily',
+      animated: true,
+      duration: 260,
+      easing: 'ease-out',
+    })).toEqual({ opacity: '0' });
+
+    expect(resolveSegmentedSliderStyle({
       wrap: { left: 100 },
       items: [{ left: 104, width: 80 }],
       options,

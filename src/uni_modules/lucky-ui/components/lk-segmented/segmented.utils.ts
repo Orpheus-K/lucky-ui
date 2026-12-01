@@ -67,7 +67,7 @@ export function resolveSegmentedSliderStyle(
   const activeIndex = options.options.findIndex(item => item.value === options.activeValue);
   const activeItem = options.items[activeIndex];
 
-  if (activeIndex < 0 || !activeItem) {
+  if (!activeItem || !Number.isFinite(activeItem.width) || activeItem.width <= 0) {
     return { opacity: '0' };
   }
 

@@ -39,6 +39,8 @@ describe('lk-tag style and event rules', () => {
   });
 
   it('builds custom color style with textColor taking precedence', () => {
+    expect(resolveTagStyle({ type: 'light', color: 'var(--brand)', textColor: '', bgColor: '' }))
+      .toMatchObject({ color: 'var(--brand)', background: 'transparent', '--lk-tag-tint': 'var(--brand)' });
     expect(resolveTagStyle({
       type: 'light',
       color: 'warning',

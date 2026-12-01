@@ -37,6 +37,8 @@ const targets = ref<number[]>([]);
 const activeIndex = ref(0);
 const offset = ref(0);
 const nativeScrollLeft = ref(0);
+let lastScrollLeft = 0;
+let resettingNativeScroll = false;
 const dragging = ref(false);
 const snapEnabled = computed(() => props.snap && targets.value.length > 1);
 const trackStyle = computed(() =>
@@ -85,6 +87,7 @@ provide(horizontalScrollContextKey, {
 
 // 容器与子项各自在自己的组件作用域测量，兼容小程序插槽。
 async function refresh() {
+  if (!props.snap || resettingNativeScroll) return;
   const version = ++measureVersion;
   await nextTick();
   if (disposed || !props.snap || dragging.value || version !== measureVersion) return;
@@ -100,11 +103,20 @@ async function refresh() {
       ? measured.sort((a, b) => a.left - b.left)
       : [];
     const nextTargets = resolveHorizontalScrollTargets(viewport, container, items);
-    if (!snapEnabled.value && nextTargets.length > 1 && nativeScrollLeft.value !== 0) {
-      // 切换前先通过 scroll-view 的公开属性清除自由滚动的位置。
-      nativeScrollLeft.value = 0;
+    if (!snapEnabled.value && nextTargets.length > 1 && lastScrollLeft !== 0) {
+      // scroll-view only applies scroll-left while native horizontal scrolling is enabled.
+      resettingNativeScroll = true;
+      nativeScrollLeft.value = lastScrollLeft;
       await nextTick();
-      if (disposed || version !== measureVersion || dragging.value || !props.snap) return;
+      if (!disposed && props.snap) {
+        nativeScrollLeft.value = 0;
+        lastScrollLeft = 0;
+        await nextTick();
+      }
+      resettingNativeScroll = false;
+      if (disposed || !props.snap) return;
+      void refresh();
+      return;
     }
     if (JSON.stringify(nextTargets) !== JSON.stringify(targets.value)) targets.value = nextTargets;
     activeIndex.value = Math.min(activeIndex.value, Math.max(0, nextTargets.length - 1));
@@ -182,7 +194,7 @@ watch(
   }
 );
 function onScroll(event: { detail: { scrollLeft: number } }) {
-  nativeScrollLeft.value = event.detail.scrollLeft;
+  lastScrollLeft = event.detail.scrollLeft;
 }
 onMounted(() => {
   void refresh();
@@ -242,13 +254,13 @@ const containerStyle = computed(() =>
     :style="rootStyle"
     :scroll-x="!snapEnabled"
     :scroll-left="nativeScrollLeft"
+    :show-scrollbar="showScrollbar"
+    enable-flex
     @scroll="onScroll"
     @touchstart="onTouchStart"
     @touchmove="onTouchMove"
     @touchend="onTouchEnd"
     @touchcancel="cancelGesture"
-    :show-scrollbar="showScrollbar"
-    enable-flex
   >
     <view class="lk-horizontal-scroll__container" :style="[containerStyle, trackStyle]">
       <slot />

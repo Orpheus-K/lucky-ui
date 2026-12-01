@@ -135,28 +135,22 @@
 
     /* 两个按钮左右占比并圆角样式 */
     & > .lk-modal__footer-btn {
-      flex: 1;
+      flex: 1 1 0%;
       min-width: 0;
-      display: flex; /* ensure consistent vertical centering */
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      border-radius: var(--lk-radius-lg);
 
-      &:not(:first-child) {
-        margin-left: var(--lk-spacing-md);
+      & + .lk-modal__footer-btn {
+        margin-inline-start: var(--lk-spacing-md);
       }
     }
 
-    @include e(footer-btn) {
-      @include m(cancel) {
-        /* 默认显示为填充背景（Apple 风格，与 Body 区分） */
-        background: var(--lk-fill-2);
+    .lk-modal__footer-btn .lk-button {
+      border-radius: var(--lk-radius-lg);
+    }
 
-        &:active:not(.is-disabled):not(.is-loading) {
-          /* 点击时背景再微微变深 */
-          background: var(--lk-fill-3);
-        }
+    .lk-modal__footer-btn .lk-modal__cancel {
+      background: var(--lk-fill-2);
+      &:active:not(.is-disabled):not(.is-loading) {
+        background: var(--lk-fill-3);
       }
     }
   }

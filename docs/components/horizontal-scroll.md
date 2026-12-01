@@ -97,6 +97,8 @@ import HorizontalScrollDemo from '@/pages_sub/components/demos/horizontal-scroll
 | hideScrollbar | 是否隐藏滚动条 | `boolean` | `true` |
 | snap | 触摸逐项停靠；配合 `lk-horizontal-scroll-item` 组件使用 | `boolean` | `false` |
 
+`lk-horizontal-scroll-item` 支持 `id`、`custom-class` 和 `custom-style`。可通过 `custom-style` 直接给参与停靠测量的子项设置宽度。
+
 ### Events
 
 当前版本未额外暴露自定义事件。

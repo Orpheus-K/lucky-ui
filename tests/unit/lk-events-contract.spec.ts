@@ -8,6 +8,7 @@ const componentsDir = join(rootDir, 'src/uni_modules/lucky-ui/components');
 const docsDir = join(rootDir, 'docs/components');
 
 const docAliases: Record<string, string> = {
+  'horizontal-scroll-item': 'horizontal-scroll',
   'chart-radar-lite': 'chart-lite',
   'chart-ring': 'chart-lite',
   'chart-sparkline': 'chart-lite',

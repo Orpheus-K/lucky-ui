@@ -189,15 +189,17 @@ function onCloseClick() {
         <slot name="header">
           <text class="lk-modal__title">{{ title }}</text>
         </slot>
-        <lk-icon
+        <view
           v-if="showClose"
-          name="x"
-          size="48"
           class="lk-modal__close"
           :class="{ 'is-disabled': actionsDisabled }"
+          role="button"
+          :aria-label="t('cancel')"
           :aria-disabled="actionsDisabled"
-          @click="onCloseClick"
-        />
+          @tap="onCloseClick"
+        >
+          <lk-icon name="x" size="48" color="inherit" />
+        </view>
       </view>
 
       <!-- Body -->
@@ -213,28 +215,31 @@ function onCloseClick() {
       >
         <slot name="footer">
           <template v-if="footerType === 'button'">
-            <lk-button
-              v-if="showCancel"
-              class="lk-modal__footer-btn lk-modal__footer-btn--cancel lk-modal__cancel"
-              block
-              size="md"
-              variant="soft"
-              :disabled="actionsDisabled"
-              @click="cancel"
-            >
-              {{ resolvedCancelText }}
-            </lk-button>
-            <lk-button
-              class="lk-modal__footer-btn lk-modal__confirm"
-              block
-              size="md"
-              variant="solid"
-              :loading="confirming"
-              :disabled="actionsDisabled"
-              @click="confirm"
-            >
-              {{ resolvedConfirmText }}
-            </lk-button>
+            <view v-if="showCancel" class="lk-modal__footer-btn lk-modal__footer-btn--cancel">
+              <lk-button
+                custom-class="lk-modal__cancel"
+                block
+                size="md"
+                variant="soft"
+                :disabled="actionsDisabled"
+                @click="cancel"
+              >
+                {{ resolvedCancelText }}
+              </lk-button>
+            </view>
+            <view class="lk-modal__footer-btn">
+              <lk-button
+                custom-class="lk-modal__confirm"
+                block
+                size="md"
+                variant="solid"
+                :loading="confirming"
+                :disabled="actionsDisabled"
+                @click="confirm"
+              >
+                {{ resolvedConfirmText }}
+              </lk-button>
+            </view>
           </template>
           <template v-else>
             <view

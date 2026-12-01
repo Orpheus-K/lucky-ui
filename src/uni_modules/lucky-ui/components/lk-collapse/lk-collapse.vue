@@ -20,7 +20,7 @@ const props = defineProps(collapseProps);
 const emit = defineEmits(collapseEmits);
 
 const active = ref<CollapseName[]>([]);
-watch(() => props.modelValue, sync, { immediate: true });
+watch([() => props.modelValue, () => props.accordion], sync, { immediate: true, deep: true });
 
 function sync() {
   active.value = syncCollapseActive({

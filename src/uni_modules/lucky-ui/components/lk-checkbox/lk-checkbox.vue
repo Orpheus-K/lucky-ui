@@ -139,7 +139,10 @@ function handleLabelClick() {
     :aria-label="label"
     @tap="handleToggle($event)"
   >
-    <view class="lk-checkbox__icon-wrap">
+    <view
+      class="lk-checkbox__icon-wrap"
+      :style="{ minWidth: iconStyle.width, minHeight: iconStyle.height }"
+    >
       <slot
         name="icon"
         :checked="isChecked"

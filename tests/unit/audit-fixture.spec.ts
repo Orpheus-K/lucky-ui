@@ -75,15 +75,14 @@ function readyPayload(
 }
 
 describe('audit fixture contract', () => {
-  it('covers exactly the 73 audited lk-* component directories', () => {
+  it('covers every lk-* component directory once', () => {
     const componentDirectories = readdirSync(COMPONENT_ROOT, { withFileTypes: true })
       .filter(entry => entry.isDirectory() && entry.name.startsWith('lk-'))
       .map(entry => entry.name.replace(/^lk-/, ''))
       .sort();
 
     expect([...AUDIT_COMPONENT_SLUGS].sort()).toEqual(componentDirectories);
-    expect(AUDIT_COMPONENT_SLUGS).toHaveLength(73);
-    expect(new Set(AUDIT_COMPONENT_SLUGS).size).toBe(73);
+    expect(new Set(AUDIT_COMPONENT_SLUGS).size).toBe(componentDirectories.length);
     expect(AUDIT_COMPONENT_SLUGS).not.toContain('chart-lite');
     expect(AUDIT_COMPONENT_SLUGS).not.toContain('transition');
     expect(parseAuditFixtureQuery({ component: 'preload-debugger' }).config.componentKind).toBe(
@@ -125,7 +124,7 @@ describe('audit fixture contract', () => {
 
   it('fails closed for every demo that still references a remote resource', () => {
     const detected = AUDIT_COMPONENT_SLUGS.filter(component => {
-      const previewSlug = component === 'preload-debugger' ? 'preload' : component;
+      const { previewSlug } = parseAuditFixtureQuery({ component }).config;
       const source = readFileSync(`${DEMO_ROOT}/${previewSlug}-demo.vue`, 'utf8');
       return /https?:\/\//.test(source);
     });

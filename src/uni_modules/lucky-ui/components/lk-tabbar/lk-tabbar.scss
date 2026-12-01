@@ -138,7 +138,7 @@ $tabbar-transition-bounce: cubic-bezier(0.34, 1.56, 0.64, 1); // 回弹曲线
     transform 0.2s $tabbar-transition-bounce;
 
   // Fixed 模式（默认）- 仅颜色变化
-  .lk-tabbar--fixed & {
+  .lk-tabbar--mode-fixed & {
     &.is-active {
       background: transparent;
     }
